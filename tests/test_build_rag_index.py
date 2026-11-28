@@ -54,3 +54,25 @@ def test_existing_index_survives_failed_rebuild(materials):
         build_index(source, database, rebuild=True, embedder=embed)
     assert database.read_bytes() == before
     assert not list(database.parent.glob(".rag-build-*"))
+
+
+def test_search_hits_include_adjacent_pages_without_duplicates(tmp_path, monkeypatch):
+    source = tmp_path / "lectures.json"
+    source.write_text(json.dumps([
+        {"id": "lec01-main", "title": "講義1", "content": [
+            {"section": "章", "content": [
+                {"id": "lec01-main-p001", "title": "前ページ", "page": 1, "content": "前"},
+                {"id": "lec01-main-p002", "title": "中心ページ", "page": 2, "content": "中心"},
+                {"id": "lec01-main-p003", "title": "次ページ", "page": 3, "content": "次"},
+            ]}]},
+    ], ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(retrieval, "RAG_SOURCE", source)
+
+    hits = retrieval.add_adjacent_pages([
+        {"page_id": "lec01-main-p002", "document_id": "lec01-main", "document_title": "講義1",
+         "section": "章", "title": "中心ページ", "page": 2, "content": "中心"},
+    ])
+
+    assert hits[0]["previous_page"]["page_id"] == "lec01-main-p001"
+    assert hits[0]["next_page"]["page_id"] == "lec01-main-p003"
+    assert [page["content"] for page in hits[0]["adjacent_pages"]] == ["前", "次"]

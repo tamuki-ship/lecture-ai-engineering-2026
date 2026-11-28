@@ -135,7 +135,36 @@ def search(query: str) -> list[dict]:
                    vec_distance_cosine(embedding, ?) AS distance
             FROM chunks ORDER BY distance, page_id LIMIT ?
         """, (sqlite_vec.serialize_float32(vector), RAG_TOP_K))
-        return [dict(row) for row in rows]
+        hits = [dict(row) for row in rows]
+    return add_adjacent_pages(hits)
+
+
+def add_adjacent_pages(hits: list[dict]) -> list[dict]:
+    """各検索ヒットに、同じ資料内の前後1ページを本文付きで追加する。"""
+    pages = load_pages(RAG_SOURCE)
+    pages_by_document = defaultdict(list)
+    for page in pages:
+        pages_by_document[page["document_id"]].append(page)
+
+    hit_ids = {hit["page_id"] for hit in hits}
+    enriched = []
+    for hit in hits:
+        document_pages = pages_by_document.get(hit["document_id"], [])
+        position = next(
+            (i for i, page in enumerate(document_pages) if page["page_id"] == hit["page_id"]),
+            None,
+        )
+        previous = document_pages[position - 1] if position is not None and position > 0 else None
+        next_page = document_pages[position + 1] if position is not None and position + 1 < len(document_pages) else None
+
+        result = dict(hit)
+        result["previous_page"] = dict(previous) if previous and previous["page_id"] not in hit_ids else None
+        result["next_page"] = dict(next_page) if next_page and next_page["page_id"] not in hit_ids else None
+        result["adjacent_pages"] = [
+            page for page in (result["previous_page"], result["next_page"]) if page is not None
+        ]
+        enriched.append(result)
+    return enriched
 
 
 def search_graph(query: str) -> dict:
@@ -157,6 +186,8 @@ def search_graph(query: str) -> dict:
     for rank, seed in enumerate(seeds):
         root = seed["page_id"]
         results.append({**pages[root], "distance": seed["distance"], "hops": 0,
+                        "previous_page": seed["previous_page"], "next_page": seed["next_page"],
+                        "adjacent_pages": seed["adjacent_pages"],
                         "path": [{"id": root, "title": pages[root]["title"]}]})
         queue = deque([(root, [root])])
         visited = {root}
@@ -209,3 +240,9 @@ if __name__ == "__main__":
         print(f"タイトル: {result['title']}")
         print(f"ページ: {result['page']}")
         print(f"\n{result['content']}")
+        for adjacent in result["adjacent_pages"]:
+            print(f"\n{'-' * 60}")
+            print(f"前後ページ: 講義 {adjacent['document_title']} / "
+                  f"章 {adjacent['section']} / タイトル {adjacent['title']} / "
+                  f"ページ {adjacent['page']}")
+            print(f"\n{adjacent['content']}")

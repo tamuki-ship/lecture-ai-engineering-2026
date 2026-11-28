@@ -196,3 +196,31 @@ AIツールは使ってかまいません。自分で実行して確かめたこ
 | 全文投入で入力上限のエラーになる | エラーと実行条件を記録し、他の方式を試す。未実行の欄はその旨を書く |
 
 同じ質問でも結果は変わることがあります。1回の成功・失敗だけで方式全体の優劣を決めず、どの根拠を取得して使ったかを確認しましょう。
+
+
+
+
+
+
+
+
+
+
+
+@tamuki-ship ➜ /workspaces/lecture-ai-engineering-2026 (lec05) $ uv run python -m app.agent --graph --trace "$AIE_QUESTION"
+[model] gemini-3.5-flash-lite
+第2回の講義資料によると、LoRAとQLoRAの仕組みについて以下のように説明されています。
+
+- **LoRA**
+  - **固定するもの：** 元のモデルの重み（本体）は固定して学習しません（第2回・PDF p.52）。
+  - **学習するもの：** 細長い2つの小さな行列の積（低ランクの差分）を表す、小さな追加の行列だけを学習します（第2回・PDF p.52）。
+
+- **QLoRA**
+  - **加えるもの：** LoRAの手法に加えて、元の重みを **4bit** に圧縮（数値を粗く保存）するという処理を加えます（第2回・PDF p.52）。これにより、大きなモデルでもより少ないGPUメモリ（GPU 1台など）で調整できるようになります（第2回・PDF p.51, 52）。
+
+--- trace ---
+[tool call]   search_graph({'query': 'LoRA QLoRA 固定 学習 第2回'})
+[tool return] search_graph -> {"seeds": [{"page_id": "lec02-main-p052", "document_id": "lec02-main", "lecture": 2, "document_title": "基盤モデルの仕組み", "sec…
+[time] 回答完了まで 2.74 秒（検索・埋め込みを含む）
+[usage] 入力 8,024 tokens / 出力 220 tokens / モデル応答 2 回
+[cost] 生成APIの推定コスト: $0.002957 USD（埋め込み・索引構築分は含まない）
