@@ -127,15 +127,24 @@ def search_graph(query: str) -> str:
         return json.dumps({"error": str(e)}, ensure_ascii=False)
     except APIError as e:
         return json.dumps({"error": api_error_message(e.code)}, ensure_ascii=False)
+
+
 def make_quiz(lecture: int) -> str:
     """用語の理解を確認するクイズを作る。
     指定された回に関連する用語からランダムに1つ選び、クイズを作る。
     """
-    if lecture < 1:
-        return "講義回は1から指定してください。"
-    terms = [term for term in load_glossary() if term["lecture"] == lecture]
+    glossary = load_glossary()
+    available_lectures = sorted({term["lecture"] for term in glossary})
+    if not available_lectures:
+        return "用語集に講義回が登録されていません。"
+    
+    max_lecture = max(available_lectures)
+    if lecture < 1 or lecture > max_lecture:
+        return f"現在クイズが作成できる講義回は1から{max_lecture}までです。（指定された回: 第{lecture}回）"
+
+    terms = [term for term in glossary if term["lecture"] == lecture]
     if not terms:
-        return f"第{lecture}回に関連する用語が用語集にありません。"
+        return f"第{lecture}回に関連する用語が用語集にありません。指定できる範囲は1から{max_lecture}です。"
 
     term = random.choice(terms)
     return json.dumps(
