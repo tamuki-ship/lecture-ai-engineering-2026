@@ -75,11 +75,79 @@
 
 <!-- 基礎・実装・発展1・発展2の順に進め、できたところまで書いて提出します。 -->
 
-- どこまで進んだか：基礎 / 実装 / 発展1 / 発展2
-- やったこと：
+- どこまで進んだか：基礎
+- やったこと：基礎の記録
 - 基礎の記録（動作・公開範囲・構成・月額試算。実装・発展1・発展2 は下の欄に書きます）：
-- AI ツールを使った箇所と、自分で確かめた範囲：
-- 気づき・疑問：
+```text
+動作　2026-12-06T07:07:24,Using model: us.amazon.nova-lite-v1:0, "inputTokens": 6, "outputTokens": 232, "totalTokens": 238, Duration: 7105.13 ms
+公開範囲：私のメールアドレスのみ、ログインしないとAPIを呼んでもプログラムを実行できない
+
+構成：
+画面の配信（CDN）	Amazon CloudFront
+data.aws_cloudfront_cache_policy.caching_optimized
+data.aws_cloudfront_response_headers_policy.security_headers
+
+API の入口	Amazon API Gateway
+aws_api_gateway_authorizer.cognito
+aws_api_gateway_deployment.chatbot
+aws_api_gateway_gateway_response.cors["DEFAULT_4XX"]
+aws_api_gateway_gateway_response.cors["DEFAULT_5XX"]
+aws_api_gateway_integration.chat_post
+aws_api_gateway_integration.options["chat"]
+aws_api_gateway_integration.options["root"]
+aws_api_gateway_integration_response.options["chat"]
+aws_api_gateway_integration_response.options["root"]
+aws_api_gateway_method.chat_post
+aws_api_gateway_method.options["chat"]
+aws_api_gateway_method.options["root"]
+aws_api_gateway_method_response.options["chat"]
+aws_api_gateway_method_response.options["root"]
+aws_api_gateway_resource.chat
+aws_api_gateway_rest_api.chatbot
+aws_api_gateway_stage.prod
+
+ログ	Amazon CloudWatch Logs
+aws_cloudwatch_log_group.chat_lambda
+
+利用者の認証	Amazon Cognito
+aws_cognito_user.allowed[0]
+aws_cognito_user_pool.chatbot
+aws_cognito_user_pool_client.chatbot
+
+回答の生成	Amazon Bedrock（Amazon Nova Lite）
+aws_iam_role.chat_lambda
+aws_iam_role_policy.chat_lambda_bedrock
+aws_iam_role_policy_attachment.chat_lambda_basic
+
+アプリの処理	AWS Lambda（Python）
+aws_lambda_function.chat
+aws_lambda_permission.api_gateway
+
+画面ファイルの保存	Amazon S3
+aws_s3_bucket.website
+aws_s3_bucket_cors_configuration.website
+aws_s3_bucket_policy.website
+aws_s3_bucket_public_access_block.website
+aws_s3_object.config_js
+aws_s3_object.frontend["assets/index-CcxwEGk7.css"]
+aws_s3_object.frontend["assets/index-Y9S7VBKr.js"]
+aws_s3_object.index_html
+
+試算：
+1 か月の質問数：利用者 10 人 × 1 日 5 回 × 20 日 = 1,000 回
+1 回あたりの入力・出力のトークン数："inputTokens": 6, "outputTokens": 232,
+使ったモデル（terraform output model_id）の入力・出力の単価：
+Amazon Nova 2 Lite	
+Price per 1M　input tokens　	USD 0.30
+Price per 1M output tokens　　USD 2.50
+
+推論の月額 = 質問数 ×（入力トークン数 × 入力単価 ＋ 出力トークン数 × 出力単価）：
+1000*(6*0.3+232*2.5)=581,800 USD
+
+```
+
+- AI ツールを使った箇所と、自分で確かめた範囲：AWS lambdaについてAIにたずねた
+- 気づき・疑問：出力の値段が高く、作成者の側で出力トークンを減らす工夫をしないと使用量が予想以上に高くなるかもということに気づいた。
 
 ### 実装 の記録
 
